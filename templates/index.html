@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Top Hero & Scan Launcher Section -->
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-gray-900 to-cyan-950/40 border border-gray-800 p-8 shadow-2xl">
+        <div class="max-w-3xl">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-4">
+                <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Machine Learning & Apriori-Assisted DAST
+            </span>
+            <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Targeted Web Application Security Assessment
+            </h1>
+            <p class="mt-3 text-base text-gray-400 leading-relaxed">
+                WebShield AI replaces blind brute-force vulnerability scanning with intelligent page classification (<strong class="text-gray-200">Random Forest</strong>) and vulnerability association rule mining (<strong class="text-gray-200">Apriori Algorithm</strong>).
+            </p>
+        </div>
+
+        <!-- Scan Form -->
+        <form action="/api/scan" method="POST" class="mt-8 grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-8 relative">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+                </div>
+                <input 
+                    type="url" 
+                    name="target_url" 
+                    id="target_url_input"
+                    required
+                    placeholder="https://example.com or http://127.0.0.1:5001" 
+                    class="w-full pl-12 pr-4 py-3.5 bg-gray-950 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-sm transition"
+                >
+            </div>
+
+            <div class="sm:col-span-2">
+                <select name="max_pages" class="w-full py-3.5 px-3 bg-gray-950 border border-gray-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    <option value="5">5 Pages (Fast)</option>
+                    <option value="12" selected>12 Pages (Standard)</option>
+                    <option value="25">25 Pages (Deep)</option>
+                </select>
+            </div>
+
+            <div class="sm:col-span-2">
+                <button type="submit" class="w-full py-3.5 px-4 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-gray-950 font-bold rounded-xl text-sm transition shadow-lg shadow-cyan-500/25 flex items-center justify-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Start Scan</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Quick Target Presets -->
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+            <span class="font-medium text-gray-500">Quick Test Targets:</span>
+            <button type="button" onclick="setPreset('http://127.0.0.1:5001')" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-emerald-400 border border-emerald-900 transition flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Local Demo Vulnerable Lab (Port 5001)</span>
+            </button>
+            <button type="button" onclick="setPreset('http://testphp.vulnweb.com')" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition">
+                Acunetix VulnWeb
+            </button>
+        </div>
+    </div>
+
+    <!-- 4 High Level Stat Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Total Scans</p>
+                <p class="text-3xl font-extrabold text-white mt-1">{{ total_scans }}</p>
+                <p class="text-xs text-gray-500 mt-1">Audit cycles completed</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyan-950/60 border border-cyan-800 text-cyan-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Vulnerabilities</p>
+                <p class="text-3xl font-extrabold text-white mt-1">{{ total_vulns }}</p>
+                <p class="text-xs text-gray-500 mt-1">Identified across all targets</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-yellow-950/60 border border-yellow-800 text-yellow-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Critical Threats</p>
+                <p class="text-3xl font-extrabold text-red-400 mt-1">{{ critical_vulns }}</p>
+                <p class="text-xs text-gray-500 mt-1">Immediate remediation required</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-red-950/60 border border-red-800 text-red-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">High Severity</p>
+                <p class="text-3xl font-extrabold text-orange-400 mt-1">{{ high_vulns }}</p>
+                <p class="text-xs text-gray-500 mt-1">XSS, CSRF, Insecure Auth</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-orange-950/60 border border-orange-800 text-orange-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Scans Section -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-6 py-5 border-b border-gray-800 flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-white">Recent Security Scans</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Real-time status and historical vulnerability audit runs</p>
+            </div>
+            <a href="/history" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition">View All Scans &rarr;</a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-300">
+                <thead class="bg-gray-950/80 text-xs uppercase text-gray-400 border-b border-gray-800">
+                    <tr>
+                        <th class="px-6 py-3.5 font-semibold">Scan ID</th>
+                        <th class="px-6 py-3.5 font-semibold">Target URL</th>
+                        <th class="px-6 py-3.5 font-semibold">Status</th>
+                        <th class="px-6 py-3.5 font-semibold">Security Grade</th>
+                        <th class="px-6 py-3.5 font-semibold">Crawled</th>
+                        <th class="px-6 py-3.5 font-semibold">Findings</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    {% for scan in scans %}
+                    <tr class="hover:bg-gray-800/40 transition">
+                        <td class="px-6 py-4 font-mono text-xs text-gray-400">#{{ scan.id }}</td>
+                        <td class="px-6 py-4 font-medium text-white max-w-xs truncate">
+                            <a href="/scan/{{ scan.id }}" class="hover:text-cyan-400 transition">{{ scan.target_url }}</a>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if scan.status == 'COMPLETED' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    Completed
+                                </span>
+                            {% elif scan.status == 'FAILED' %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                                    Failed
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 animate-pulse">
+                                    {{ scan.status }}...
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs 
+                                {% if scan.risk_grade == 'A' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30
+                                {% elif scan.risk_grade == 'B' %}bg-blue-500/20 text-blue-400 border border-blue-500/30
+                                {% elif scan.risk_grade == 'C' %}bg-yellow-500/20 text-yellow-400 border border-yellow-500/30
+                                {% elif scan.risk_grade == 'D' %}bg-orange-500/20 text-orange-400 border border-orange-500/30
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/30{% endif %}">
+                                {{ scan.risk_grade }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-xs text-gray-400">{{ scan.total_pages }} pages</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center space-x-1 text-xs">
+                                <span class="px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-900 font-mono">{{ scan.critical_count }}C</span>
+                                <span class="px-1.5 py-0.5 rounded bg-orange-950 text-orange-400 border border-orange-900 font-mono">{{ scan.high_count }}H</span>
+                                <span class="px-1.5 py-0.5 rounded bg-yellow-950 text-yellow-400 border border-yellow-900 font-mono">{{ scan.medium_count }}M</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <a href="/scan/{{ scan.id }}" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-cyan-400 border border-gray-700 transition">
+                                View Analysis &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                            No security scans conducted yet. Enter a target URL above to launch your first assessment!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 7-Module Pipeline Architecture Card -->
+    <div class="rounded-2xl border border-gray-800 bg-gray-900/40 p-6">
+        <h3 class="text-base font-bold text-white mb-2">WebShield AI Execution Pipeline (Project Slides 9 & 10)</h3>
+        <p class="text-xs text-gray-400 mb-6">Our intelligent pipeline reduces redundant network requests by using Random Forest classification and Apriori association rule mining.</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-7 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">1. Crawler</span>
+                <p class="text-[11px] text-gray-400 mt-1">Extracts links, forms, inputs</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">2. Features</span>
+                <p class="text-[11px] text-gray-400 mt-1">Extracts 16 structural metrics</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">3. Random Forest</span>
+                <p class="text-[11px] text-gray-400 mt-1">Classifies page archetypes</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">4. Dynamic Audit</span>
+                <p class="text-[11px] text-gray-400 mt-1">Executes targeted probes</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">5. Apriori Engine</span>
+                <p class="text-[11px] text-gray-400 mt-1">Mines vulnerability patterns</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">6. Priority Queue</span>
+                <p class="text-[11px] text-gray-400 mt-1">Reorders tests dynamically</p>
+            </div>
+            <div class="p-3 rounded-xl bg-gray-950 border border-gray-800">
+                <span class="text-xs font-mono text-cyan-400 font-bold">7. Report Gen</span>
+                <p class="text-[11px] text-gray-400 mt-1">CVSS & Remediation report</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function setPreset(url) {
+    document.getElementById('target_url_input').value = url;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}System & Scan Telemetry Tracker{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-gray-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <h1 class="text-2xl font-bold text-white">Live System & Scan Telemetry</h1>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">Real-time performance tracking, scanner health, and active thread telemetry</p>
+        </div>
+        <div class="flex items-center space-x-3 text-xs">
+            <span class="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-800 text-gray-300">
+                Server Uptime: <strong id="uptime_val" class="text-cyan-400 font-mono">{{ uptime_str }}</strong>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 font-semibold flex items-center">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-2"></span>
+                Status: Operational
+            </span>
+        </div>
+    </div>
+
+    <!-- Live Telemetry Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 shadow-lg">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">CPU Utilization</p>
+            <p class="text-3xl font-extrabold text-white mt-1" id="cpu_val">{{ cpu_usage }}%</p>
+            <div class="w-full bg-gray-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                <div id="cpu_bar" class="bg-cyan-500 h-1.5 rounded-full transition-all duration-500" style="width: {{ cpu_usage }}%"></div>
+            </div>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 shadow-lg">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Memory Usage</p>
+            <p class="text-3xl font-extrabold text-white mt-1" id="mem_val">{{ mem_percent }}%</p>
+            <p class="text-xs text-gray-500 mt-1"><span id="mem_mb">{{ mem_used_mb }}</span> MB / <span id="mem_total">{{ mem_total_mb }}</span> MB</p>
+            <div class="w-full bg-gray-800 rounded-full h-1.5 mt-2 overflow-hidden">
+                <div id="mem_bar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: {{ mem_percent }}%"></div>
+            </div>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 shadow-lg">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Active Scans</p>
+            <p class="text-3xl font-extrabold text-cyan-400 mt-1" id="active_val">{{ active_count }}</p>
+            <p class="text-xs text-gray-500 mt-1">Concurrently analyzing targets</p>
+        </div>
+
+        <div class="bg-gray-900/60 border border-gray-800 rounded-xl p-5 shadow-lg">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Total Scans Run</p>
+            <p class="text-3xl font-extrabold text-white mt-1" id="total_val">{{ total_scans }}</p>
+            <p class="text-xs text-gray-500 mt-1">Historical security audits</p>
+        </div>
+    </div>
+
+    <!-- Active Scans Telemetry Table -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-base font-bold text-white mb-4 flex items-center">
+            <svg class="w-5 h-5 text-cyan-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Live Running Scans & Worker Threads
+        </h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-300">
+                <thead class="bg-gray-950/80 text-xs uppercase text-gray-400 border-b border-gray-800">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold">Scan ID</th>
+                        <th class="px-4 py-3 font-semibold">Target URL</th>
+                        <th class="px-4 py-3 font-semibold">Phase / Status</th>
+                        <th class="px-4 py-3 font-semibold">Pages Crawled</th>
+                        <th class="px-4 py-3 font-semibold">Vulnerabilities</th>
+                        <th class="px-4 py-3 font-semibold text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="active_scans_body" class="divide-y divide-gray-800/60 text-xs">
+                    {% for scan in scans %}
+                    {% if scan.status in ['RUNNING', 'CRAWLING', 'CLASSIFYING', 'TESTING'] %}
+                    <tr class="hover:bg-gray-800/40">
+                        <td class="px-4 py-3 font-mono">#{{ scan.id }}</td>
+                        <td class="px-4 py-3 font-medium text-white max-w-xs truncate">{{ scan.target_url }}</td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full font-semibold bg-cyan-950 text-cyan-300 border border-cyan-800 animate-pulse">
+                                {{ scan.status }}...
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-mono">{{ scan.total_pages }}</td>
+                        <td class="px-4 py-3 font-mono text-yellow-400">{{ scan.total_vulns }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="/scan/{{ scan.id }}" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-cyan-400 border border-gray-700">View</a>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">No active background scans running right now.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function pollTelemetry() {
+    fetch('/api/telemetry')
+        .then(res => res.json())
+        .then(data => {
+            const cpuEl = document.getElementById('cpu_val');
+            const cpuBar = document.getElementById('cpu_bar');
+            if (cpuEl) cpuEl.innerText = data.cpu_percent + '%';
+            if (cpuBar) cpuBar.style.width = data.cpu_percent + '%';
+
+            const memEl = document.getElementById('mem_val');
+            const memBar = document.getElementById('mem_bar');
+            const memMb = document.getElementById('mem_mb');
+            if (memEl) memEl.innerText = data.mem_percent + '%';
+            if (memBar) memBar.style.width = data.mem_percent + '%';
+            if (memMb) memMb.innerText = data.mem_used_mb;
+
+            const activeEl = document.getElementById('active_val');
+            if (activeEl) activeEl.innerText = data.active_scans_count;
+
+            const totalEl = document.getElementById('total_val');
+            if (totalEl) totalEl.innerText = data.total_scans_count;
+
+            setTimeout(pollTelemetry, 3000);
+        })
+        .catch(err => {
+            console.error('Telemetry error:', err);
+            setTimeout(pollTelemetry, 5000);
+        });
+}
+pollTelemetry();
+</script>
+{% endblock %}

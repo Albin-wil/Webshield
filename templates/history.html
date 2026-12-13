@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex items-center justify-between pb-4 border-b border-gray-800">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Historical Security Audits</h1>
+            <p class="text-xs text-gray-400 mt-0.5">Archive of all vulnerability assessments conducted with WebShield AI</p>
+        </div>
+        <a href="/" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-gray-950 font-bold text-xs transition shadow flex items-center space-x-2">
+            <span>+ New Scan</span>
+        </a>
+    </div>
+
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-300">
+                <thead class="bg-gray-950/80 text-xs uppercase text-gray-400 border-b border-gray-800">
+                    <tr>
+                        <th class="px-6 py-3.5 font-semibold">Scan #</th>
+                        <th class="px-6 py-3.5 font-semibold">Target URL</th>
+                        <th class="px-6 py-3.5 font-semibold">Timestamp</th>
+                        <th class="px-6 py-3.5 font-semibold">Grade</th>
+                        <th class="px-6 py-3.5 font-semibold">Risk Score</th>
+                        <th class="px-6 py-3.5 font-semibold">Pages</th>
+                        <th class="px-6 py-3.5 font-semibold">Issues</th>
+                        <th class="px-6 py-3.5 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60">
+                    {% for scan in scans %}
+                    <tr class="hover:bg-gray-800/40 transition">
+                        <td class="px-6 py-4 font-mono text-xs text-gray-400">#{{ scan.id }}</td>
+                        <td class="px-6 py-4 font-medium text-white max-w-xs truncate">
+                            <a href="/scan/{{ scan.id }}" class="hover:text-cyan-400 transition">{{ scan.target_url }}</a>
+                        </td>
+                        <td class="px-6 py-4 text-xs text-gray-400">{{ scan.start_time[:19].replace('T', ' ') }}</td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs 
+                                {% if scan.risk_grade == 'A' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30
+                                {% elif scan.risk_grade == 'B' %}bg-blue-500/20 text-blue-400 border border-blue-500/30
+                                {% elif scan.risk_grade == 'C' %}bg-yellow-500/20 text-yellow-400 border border-yellow-500/30
+                                {% elif scan.risk_grade == 'D' %}bg-orange-500/20 text-orange-400 border border-orange-500/30
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/30{% endif %}">
+                                {{ scan.risk_grade }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 font-mono text-xs text-gray-300">{{ scan.risk_score }}</td>
+                        <td class="px-6 py-4 text-xs text-gray-400">{{ scan.total_pages }}</td>
+                        <td class="px-6 py-4 text-xs font-semibold">
+                            <span class="text-red-400">{{ scan.critical_count }}C</span> / 
+                            <span class="text-orange-400">{{ scan.high_count }}H</span> / 
+                            <span class="text-yellow-400">{{ scan.medium_count }}M</span>
+                        </td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <a href="/scan/{{ scan.id }}" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-cyan-400 border border-gray-700 transition">
+                                View
+                            </a>
+                            <a href="/scan/{{ scan.id }}/report" target="_blank" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition">
+                                Report
+                            </a>
+                            <form action="/api/scan/{{ scan.id }}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to delete Scan #{{ scan.id }}?');">
+                                <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800 transition">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                            No scans found in history archive.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

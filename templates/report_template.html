@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Audit Report - {{ scan.target_url }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        code, pre { font-family: 'JetBrains Mono', monospace; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; }
+            .page-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen p-4 sm:p-10">
+
+    <div class="max-w-4xl mx-auto bg-white border border-slate-200 shadow-xl rounded-2xl p-8 sm:p-12">
+
+        <!-- Action Bar (Print / PDF) -->
+        <div class="no-print flex items-center justify-between pb-6 mb-8 border-b border-slate-200">
+            <a href="/scan/{{ scan.id }}" class="text-sm font-semibold text-cyan-600 hover:text-cyan-700 flex items-center">
+                &larr; Back to Dashboard
+            </a>
+            <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <span>Print / Save as PDF</span>
+            </button>
+        </div>
+
+        <!-- College & Project Header -->
+        <div class="text-center pb-8 border-b border-slate-200">
+            <h3 class="text-xs uppercase tracking-widest font-extrabold text-slate-500">ICCS COLLEGE OF ENGINEERING & MANAGEMENT</h3>
+            <p class="text-xs text-slate-400">Department of Computer Science and Engineering</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 mt-3">WebShield AI - Security Audit Report</h1>
+            <p class="text-sm text-slate-600 mt-1">Intelligent Web Security Assessment Platform</p>
+            <div class="mt-3 text-xs text-slate-500">
+                <span><strong>Presenters:</strong> Albin Wilson, Ambika Radhakrishnan, Sarangh PR, Abhi Paul</span>
+                <span class="mx-2">&bull;</span>
+                <span><strong>Mentor:</strong> Ms. Simi Cheriyan, Asst. Prof</span>
+            </div>
+        </div>
+
+        <!-- Executive Summary Meta -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8 p-6 bg-slate-50 rounded-xl border border-slate-200">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Target URL</p>
+                <p class="text-sm font-bold text-slate-900 break-all mt-1">{{ scan.target_url }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Scan Date</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">{{ scan.start_time[:10] }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Overall Security Grade</p>
+                <span class="inline-flex items-center px-3 py-0.5 rounded-lg text-sm font-extrabold mt-1
+                    {% if scan.risk_grade == 'A' %}bg-emerald-100 text-emerald-800 border border-emerald-300
+                    {% elif scan.risk_grade == 'B' %}bg-blue-100 text-blue-800 border border-blue-300
+                    {% elif scan.risk_grade == 'C' %}bg-yellow-100 text-yellow-800 border border-yellow-300
+                    {% elif scan.risk_grade == 'D' %}bg-orange-100 text-orange-800 border border-orange-300
+                    {% else %}bg-red-100 text-red-800 border border-red-300{% endif %}">
+                    Grade {{ scan.risk_grade }} (Score: {{ scan.risk_score }})
+                </span>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Pages Crawled</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">{{ scan.total_pages }} endpoints</p>
+            </div>
+        </div>
+
+        <!-- Severity Counter Matrix -->
+        <div class="grid grid-cols-5 gap-3 text-center my-6">
+            <div class="p-3 bg-red-50 border border-red-200 rounded-xl">
+                <span class="text-2xl font-extrabold text-red-700 block">{{ scan.critical_count }}</span>
+                <span class="text-xs font-bold uppercase text-red-600">Critical</span>
+            </div>
+            <div class="p-3 bg-orange-50 border border-orange-200 rounded-xl">
+                <span class="text-2xl font-extrabold text-orange-700 block">{{ scan.high_count }}</span>
+                <span class="text-xs font-bold uppercase text-orange-600">High</span>
+            </div>
+            <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
+                <span class="text-2xl font-extrabold text-yellow-700 block">{{ scan.medium_count }}</span>
+                <span class="text-xs font-bold uppercase text-yellow-600">Medium</span>
+            </div>
+            <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl">
+                <span class="text-2xl font-extrabold text-blue-700 block">{{ scan.low_count }}</span>
+                <span class="text-xs font-bold uppercase text-blue-600">Low</span>
+            </div>
+            <div class="p-3 bg-slate-100 border border-slate-300 rounded-xl">
+                <span class="text-2xl font-extrabold text-slate-700 block">{{ scan.info_count }}</span>
+                <span class="text-xs font-bold uppercase text-slate-600">Info</span>
+            </div>
+        </div>
+
+        <!-- Section 1: Detailed Vulnerability Findings -->
+        <div class="mt-10">
+            <h2 class="text-xl font-bold text-slate-900 pb-2 border-b border-slate-200">1. Discovered Vulnerability Details</h2>
+            <div class="mt-6 space-y-6">
+                {% for vuln in scan.vulnerabilities %}
+                <div class="border border-slate-200 rounded-xl p-6 bg-white shadow-sm">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2.5 py-0.5 rounded text-xs font-extrabold
+                                {% if vuln.severity == 'CRITICAL' %}bg-red-100 text-red-800
+                                {% elif vuln.severity == 'HIGH' %}bg-orange-100 text-orange-800
+                                {% elif vuln.severity == 'MEDIUM' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-slate-100 text-slate-800{% endif %}">
+                                {{ vuln.severity }}
+                            </span>
+                            <span class="text-xs font-mono font-semibold text-slate-600">CVSS {{ vuln.cvss_score }}</span>
+                            {% if vuln.cwe %}<span class="text-xs font-mono text-slate-500">{{ vuln.cwe }}</span>{% endif %}
+                        </div>
+                        <span class="text-xs font-mono text-slate-400 break-all">{{ vuln.page_url }}</span>
+                    </div>
+
+                    <h4 class="text-base font-bold text-slate-900 mt-3">{{ vuln.title }}</h4>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">{{ vuln.description }}</p>
+
+                    {% if vuln.evidence %}
+                    <div class="mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                        <span class="font-mono font-bold text-slate-700 block mb-1">Evidence / Probe Trace:</span>
+                        <code class="text-slate-800 break-all">{{ vuln.evidence }}</code>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
+                        <span class="font-mono font-bold text-emerald-800 block mb-1">Remediation Guidance:</span>
+                        <p class="text-emerald-900">{{ vuln.remediation }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-500 py-4">No vulnerabilities detected.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Section 2: Page Classification Matrix -->
+        <div class="mt-12 page-break">
+            <h2 class="text-xl font-bold text-slate-900 pb-2 border-b border-slate-200">2. Crawled Pages & Random Forest Archetypes</h2>
+            <div class="mt-4 overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-700">
+                    <thead class="bg-slate-100 font-bold uppercase text-slate-600 border-b border-slate-200">
+                        <tr>
+                            <th class="p-3">Status</th>
+                            <th class="p-3">Page Title</th>
+                            <th class="p-3">Endpoint URL</th>
+                            <th class="p-3">ML Classified Archetype</th>
+                            <th class="p-3">Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for p in scan.pages %}
+                        <tr>
+                            <td class="p-3 font-mono">{{ p.status_code }}</td>
+                            <td class="p-3 font-medium">{{ p.title }}</td>
+                            <td class="p-3 font-mono text-slate-500 break-all">{{ p.url }}</td>
+                            <td class="p-3 font-bold text-cyan-800">{{ p.page_type }}</td>
+                            <td class="p-3 font-mono">{{ (p.confidence * 100)|round(1) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 3: Apriori Association Rules -->
+        <div class="mt-12">
+            <h2 class="text-xl font-bold text-slate-900 pb-2 border-b border-slate-200">3. Apriori Association Rules Mined</h2>
+            <div class="mt-4 space-y-3">
+                {% for r in scan.rules %}
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+                    <div>
+                        <span class="font-mono font-bold text-slate-900">{ {{ r.antecedent }} } &rArr; { {{ r.consequent }} }</span>
+                    </div>
+                    <div class="space-x-3 text-slate-500 font-mono">
+                        <span>Confidence: <strong>{{ (r.confidence * 100)|round(1) }}%</strong></span>
+                        <span>Lift: {{ r.lift }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-500">No cross-associations met the minimum confidence threshold.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Sign-off Footer -->
+        <div class="mt-16 pt-8 border-t border-slate-200 text-xs text-slate-500 flex justify-between">
+            <div>
+                <p class="font-bold text-slate-700">WebShield AI Automated Security Assessment</p>
+                <p>Report generated on {{ scan.end_time or scan.start_time }}</p>
+            </div>
+            <div class="text-right">
+                <p>Department of Computer Science & Engineering</p>
+                <p>ICCS College of Engineering & Management</p>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

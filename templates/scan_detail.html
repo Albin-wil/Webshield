@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}Scan #{{ scan.id }} - {{ scan.target_url }}{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Header & Status Bar -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div>
+                <div class="flex items-center space-x-3 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-gray-800 text-gray-300 border border-gray-700">Scan #{{ scan.id }}</span>
+                    {% if scan.status == 'COMPLETED' %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            Completed
+                        </span>
+                    {% elif scan.status == 'FAILED' %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                            Failed
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 animate-pulse">
+                            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 mr-2 animate-ping"></span>
+                            {{ scan.status }}...
+                        </span>
+                    {% endif %}
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white break-all">
+                    {{ scan.target_url }}
+                </h1>
+                <p class="text-xs text-gray-400 mt-1">
+                    Started: {{ scan.start_time }} {% if scan.end_time %}&bull; Finished: {{ scan.end_time }}{% endif %}
+                </p>
+            </div>
+
+            <!-- Grade & Score Badge -->
+            <div class="flex items-center space-x-4">
+                <div class="text-right">
+                    <p class="text-xs uppercase text-gray-400 font-semibold">Security Grade</p>
+                    <p class="text-xs text-gray-500">Risk Score: {{ scan.risk_score }}</p>
+                </div>
+                <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-black shadow-lg
+                    {% if scan.risk_grade == 'A' %}bg-emerald-500/20 text-emerald-400 border-2 border-emerald-500/40 shadow-emerald-500/10
+                    {% elif scan.risk_grade == 'B' %}bg-blue-500/20 text-blue-400 border-2 border-blue-500/40 shadow-blue-500/10
+                    {% elif scan.risk_grade == 'C' %}bg-yellow-500/20 text-yellow-400 border-2 border-yellow-500/40 shadow-yellow-500/10
+                    {% elif scan.risk_grade == 'D' %}bg-orange-500/20 text-orange-400 border-2 border-orange-500/40 shadow-orange-500/10
+                    {% else %}bg-red-500/20 text-red-400 border-2 border-red-500/40 shadow-red-500/10{% endif %}">
+                    {{ scan.risk_grade }}
+                </div>
+                <div>
+                    <a href="/scan/{{ scan.id }}/report" target="_blank" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs border border-gray-700 flex items-center space-x-2 transition shadow">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Audit Report</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if scan.status in ['RUNNING', 'CRAWLING', 'CLASSIFYING', 'TESTING'] %}
+        <!-- Live Progress Notification -->
+        <div id="live_status_bar" class="mt-6 p-4 rounded-xl bg-cyan-950/40 border border-cyan-800/60 flex items-center space-x-3 text-cyan-300 text-sm">
+            <svg class="w-5 h-5 animate-spin flex-shrink-0 text-cyan-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <div>
+                <p class="font-semibold" id="status_text">Scan in progress...</p>
+                <p class="text-xs text-cyan-400/80" id="status_notes">{{ scan.notes or 'Executing WebShield AI modules...' }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Analytics Charts Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Chart 1: Severity Breakdown -->
+        <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-400 mr-2"></span>
+                Vulnerability Severity Breakdown
+            </h3>
+            <div class="relative h-64 flex items-center justify-center">
+                <canvas id="severityChart"></canvas>
+            </div>
+            <div class="grid grid-cols-5 gap-2 text-center text-xs mt-4 pt-4 border-t border-gray-800">
+                <div><span class="text-red-400 font-bold block">{{ scan.critical_count }}</span><span class="text-gray-500">Critical</span></div>
+                <div><span class="text-orange-400 font-bold block">{{ scan.high_count }}</span><span class="text-gray-500">High</span></div>
+                <div><span class="text-yellow-400 font-bold block">{{ scan.medium_count }}</span><span class="text-gray-500">Med</span></div>
+                <div><span class="text-blue-400 font-bold block">{{ scan.low_count }}</span><span class="text-gray-500">Low</span></div>
+                <div><span class="text-gray-400 font-bold block">{{ scan.info_count }}</span><span class="text-gray-500">Info</span></div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Machine Learning Page Classification -->
+        <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 mr-2"></span>
+                Random Forest Page Archetypes
+            </h3>
+            <div class="relative h-64 flex items-center justify-center">
+                <canvas id="pagesChart"></canvas>
+            </div>
+            <p class="text-[11px] text-gray-500 text-center mt-4 pt-4 border-t border-gray-800">
+                Random Forest classifies each page to launch tailored, non-destructive audit routines.
+            </p>
+        </div>
+    </div>
+
+    <!-- Section 1: Detected Vulnerabilities -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
+            <div>
+                <h2 class="text-lg font-bold text-white">Discovered Vulnerabilities & Remediation</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Found {{ scan.vulnerabilities|length }} security issues across scanned endpoints</p>
+            </div>
+            <span class="text-xs font-mono text-gray-400 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">D4 Vulnerability Store</span>
+        </div>
+
+        {% if scan.vulnerabilities %}
+        <div class="space-y-4">
+            {% for vuln in scan.vulnerabilities %}
+            <div class="rounded-xl border border-gray-800 bg-gray-950/60 p-5 hover:border-gray-700 transition">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border 
+                            {% if vuln.severity == 'CRITICAL' %}bg-red-500/20 text-red-400 border-red-500/30
+                            {% elif vuln.severity == 'HIGH' %}bg-orange-500/20 text-orange-400 border-orange-500/30
+                            {% elif vuln.severity == 'MEDIUM' %}bg-yellow-500/20 text-yellow-400 border-yellow-500/30
+                            {% elif vuln.severity == 'LOW' %}bg-blue-500/20 text-blue-400 border-blue-500/30
+                            {% else %}bg-gray-500/20 text-gray-400 border-gray-500/30{% endif %}">
+                            {{ vuln.severity }}
+                        </span>
+                        <span class="text-xs font-mono text-gray-400">CVSS {{ vuln.cvss_score }}</span>
+                        {% if vuln.cwe %}
+                            <span class="text-xs font-mono px-2 py-0.5 rounded bg-gray-800 text-cyan-400 border border-gray-700">{{ vuln.cwe }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="text-xs font-mono text-gray-400 max-w-sm truncate">{{ vuln.page_url }}</span>
+                </div>
+
+                <h3 class="text-base font-bold text-white mt-1">{{ vuln.title }}</h3>
+                <p class="text-xs text-gray-300 mt-2 leading-relaxed">{{ vuln.description }}</p>
+
+                {% if vuln.evidence %}
+                <div class="mt-3 p-3 rounded-lg bg-gray-900 border border-gray-800">
+                    <p class="text-[11px] font-mono font-bold text-cyan-400 mb-1">Evidence / Probe Response:</p>
+                    <code class="text-xs text-gray-300 break-all">{{ vuln.evidence }}</code>
+                </div>
+                {% endif %}
+
+                <div class="mt-3 p-3 rounded-lg bg-emerald-950/20 border border-emerald-900/40">
+                    <p class="text-[11px] font-mono font-bold text-emerald-400 mb-1">Recommended Remediation:</p>
+                    <p class="text-xs text-emerald-200/90 leading-relaxed">{{ vuln.remediation }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-gray-500">
+            No vulnerabilities identified for this target.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Section 2: AI Crawled Pages & Classifications -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
+            <div>
+                <h2 class="text-lg font-bold text-white">Crawled Pages & Random Forest Classification</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Discovered structure, forms, and predicted page archetypes</p>
+            </div>
+            <span class="text-xs font-mono text-gray-400 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">D1, D2, D3 Stores</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-300">
+                <thead class="bg-gray-950/80 text-xs uppercase text-gray-400 border-b border-gray-800">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold">Status</th>
+                        <th class="px-4 py-3 font-semibold">Page Title</th>
+                        <th class="px-4 py-3 font-semibold">URL</th>
+                        <th class="px-4 py-3 font-semibold">Random Forest Class</th>
+                        <th class="px-4 py-3 font-semibold">Confidence</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/60 text-xs">
+                    {% for p in scan.pages %}
+                    <tr class="hover:bg-gray-800/30">
+                        <td class="px-4 py-3 font-mono">
+                            <span class="px-2 py-0.5 rounded bg-gray-800 text-emerald-400 border border-gray-700">{{ p.status_code }}</span>
+                        </td>
+                        <td class="px-4 py-3 font-medium text-white max-w-xs truncate">{{ p.title }}</td>
+                        <td class="px-4 py-3 font-mono text-gray-400 max-w-sm truncate">{{ p.url }}</td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full font-semibold bg-cyan-950 text-cyan-300 border border-cyan-800">
+                                {{ p.page_type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-gray-400">{{ (p.confidence * 100)|round(1) }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">No pages recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 3: Apriori Association Rules Mined -->
+    <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-800">
+            <div>
+                <h2 class="text-lg font-bold text-white">Apriori Association Analysis (Slide 5, 8 & 9)</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Vulnerability co-occurrence rules leveraged to prioritize testing</p>
+            </div>
+            <span class="text-xs font-mono text-gray-400 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">mlxtend Association Rules</span>
+        </div>
+
+        {% if scan.rules %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for r in scan.rules %}
+            <div class="p-4 rounded-xl bg-gray-950/70 border border-gray-800">
+                <div class="flex items-center justify-between text-xs mb-2">
+                    <span class="font-semibold text-cyan-400">Rule #{{ loop.index }}</span>
+                    <span class="px-2 py-0.5 rounded bg-gray-800 text-gray-300 border border-gray-700 font-mono">Confidence: {{ (r.confidence * 100)|round(1) }}%</span>
+                </div>
+                <div class="text-xs font-mono text-gray-300 flex items-center space-x-2 my-2">
+                    <span class="p-1 rounded bg-red-950/40 text-red-300 border border-red-900">{{ r.antecedent }}</span>
+                    <span class="text-cyan-400">&rarr;</span>
+                    <span class="p-1 rounded bg-yellow-950/40 text-yellow-300 border border-yellow-900">{{ r.consequent }}</span>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-2 flex justify-between">
+                    <span>Support: {{ r.support }}</span>
+                    <span>Lift: {{ r.lift }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-6 text-center text-xs text-gray-500">
+            No active association rule cross-matches triggered for this specific attack surface.
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Chart 1: Severity Chart
+const sevCtx = document.getElementById('severityChart');
+if (sevCtx) {
+    new Chart(sevCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
+            datasets: [{
+                data: [
+                    {{ scan.critical_count }},
+                    {{ scan.high_count }},
+                    {{ scan.medium_count }},
+                    {{ scan.low_count }},
+                    {{ scan.info_count }}
+                ],
+                backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#64748b'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 10 } } }
+            },
+            cutout: '70%'
+        }
+    });
+}
+
+// Chart 2: Pages by Classification
+{% set page_counts = {} %}
+{% for p in scan.pages %}
+    {% set count = page_counts.get(p.page_type, 0) + 1 %}
+    {% set _ = page_counts.update({p.page_type: count}) %}
+{% endfor %}
+
+const pageCtx = document.getElementById('pagesChart');
+if (pageCtx) {
+    new Chart(pageCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ page_counts.keys()|list|tojson }},
+            datasets: [{
+                label: 'Pages Classified',
+                data: {{ page_counts.values()|list|tojson }},
+                backgroundColor: '#06b6d4',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { ticks: { color: '#9ca3af', stepSize: 1 }, grid: { color: '#1f2937' } },
+                x: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// Live polling for running scans
+{% if scan.status in ['RUNNING', 'CRAWLING', 'CLASSIFYING', 'TESTING'] %}
+function pollStatus() {
+    fetch('/api/scan/{{ scan.id }}/status')
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'COMPLETED' || data.status === 'FAILED') {
+                window.location.reload();
+            } else {
+                const notesEl = document.getElementById('status_notes');
+                const textEl = document.getElementById('status_text');
+                if (notesEl && data.notes) notesEl.innerText = data.notes;
+                if (textEl) textEl.innerText = 'Phase: ' + data.status + '...';
+                setTimeout(pollStatus, 2000);
+            }
+        })
+        .catch(err => {
+            console.error('Polling error:', err);
+            setTimeout(pollStatus, 3000);
+        });
+}
+pollStatus();
+{% endif %}
+</script>
+{% endblock %}
